@@ -141,6 +141,24 @@
     .invent { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin: 10px 0; font-size: .75em; color: var(--muted); }
     .invent div { background: #ffffff0d; border-radius: 10px; padding: 8px 4px; }
     .invent b { display: block; font-size: 1.6em; }
+    #radio {
+      position: fixed; top: 104px; left: 50%; transform: translateX(-50%); z-index: 5; display: none;
+      width: min(340px, calc(100% - 32px)); align-items: center; gap: 10px; pointer-events: none;
+      background: #0b1030e0; border: 1px solid #ffffff33; border-radius: 14px; padding: 8px 12px;
+      font-size: .85em; line-height: 1.3; animation: radioIn .25s ease-out;
+    }
+    #radio.on { display: flex; }
+    #radio img, #radio .emo { width: 40px; height: 40px; border-radius: 50%; flex: none; border: 2px solid var(--rc, #8cc8ff); }
+    #radio .emo { display: grid; place-items: center; font-size: 1.5em; background: #ffffff14; }
+    #radio b { display: block; color: var(--rc, #8cc8ff); font-size: .85em; letter-spacing: 1px; }
+    @keyframes radioIn { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+    #dialog .card { text-align: left; display: grid; grid-template-columns: auto 1fr; gap: 12px 14px; align-items: center; border-color: var(--rc, #8cc8ff); }
+    #dialog img, #dialog .emo { width: 84px; height: 84px; border-radius: 50%; border: 3px solid var(--rc, #8cc8ff); }
+    #dialog .emo { display: grid; place-items: center; font-size: 2.6em; background: #ffffff14; }
+    #dialog b { color: var(--rc, #8cc8ff); letter-spacing: 1px; }
+    #dialog p { margin: 4px 0 0; min-height: 4.2em; }
+    #dialog .btns { grid-column: 1 / -1; text-align: right; }
+    #dialog .btns button { padding: 9px 16px; font-size: .95em; }
     #toast {
       position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 9;
       background: #000c; color: var(--text); padding: 10px 16px; border-radius: 10px;
@@ -204,6 +222,7 @@
       </div>
       <div class="list" id="mMissions"></div>
       <button id="playBtn">▶ Jugar</button>
+      <button class="ghost" id="storyBtn">📖 Historia</button>
       <button class="ghost" id="lvl2Btn" hidden>🌙 Nivel 2</button>
       <button class="ghost" id="lvl3Btn" hidden>☣️ Nivel 3</button>
       <button class="ghost" id="shopBtn">Mejoras</button>
@@ -316,6 +335,20 @@
     </div>
   </div>
 
+  <div id="radio"><img id="radioImg" alt=""><span class="emo" id="radioEmo"></span><div><b id="radioName"></b><span id="radioText"></span></div></div>
+
+  <!-- Diálogos de la historia -->
+  <div class="overlay" id="dialog">
+    <div class="card">
+      <img id="dlgImg" alt=""><span class="emo" id="dlgEmo"></span>
+      <div><b id="dlgName"></b><p id="dlgText"></p></div>
+      <div class="btns">
+        <button class="ghost" id="dlgSkip">Saltar</button>
+        <button id="dlgNext">Seguir ▶</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast"></div>
   <button id="muteBtn">🔊</button>
 
@@ -334,7 +367,7 @@
   const KEY = 'outs-of-space-v1';
   const defaults = {
     musicVol: 45, sfxVol: 80,
-    unlocked2: false, unlocked3: false,
+    unlocked2: false, unlocked3: false, seenIntro: false,
     best: 0, dust: 0, games: 0, wins: 0, streak: 0, lastDay: '', muted: false, lastName: '',
     up: { bark: 0, lives: 0, power: 0, howl: 0, magnet: 0 },
     missions: null, missionLevel: 0, board: []
@@ -365,6 +398,8 @@
     { k: 'score',   t: n => `Consigue ${n} puntos`, n: [1000, 3000, 6000, 10000, 15000] },
     { k: 'sector',  t: n => n >= 4 ? 'Llega hasta Apolo' : `Llega al sector ${n}`, n: [2, 3, 4, 4, 4] },
     { k: 'howls',   t: n => `Usa el Súper Aullido ${n} ${n > 1 ? 'veces' : 'vez'}`, n: [1, 2, 3, 4, 5] },
+    { k: 'pups',    t: n => `Rescata ${n} cachorro${n > 1 ? 's' : ''}`, n: [1, 1, 2, 2, 3] },
+    { k: 'drones',  t: n => `Derriba ${n} naves enemigas`, n: [2, 4, 6, 9, 12] },
   ];
   function newMission(exclude) {
     const opts = MISSION_POOL.filter(m => !exclude.includes(m.k));
@@ -587,14 +622,87 @@
       power: { shield: 0, triple: 0, magnet: 0 },
       phase: 'sector', level, sector: 0, st: 0, banner: null, boss: null,
       beams: [], beamT: 3, walls: [], wallT: 3, splats: [], beaten: [],
+      helpers: [], pups: 0, drones: 0, evT: rand(9, 13), storm: 0, party: 0, warned: false,
     };
     setBanner(level ? `Nivel ${level + 1} · Sector 1` : 'Sector 1', SECTORS_OF()[0].name);
     pointer.active = false;
   }
 
   function setBanner(title, sub) { G.banner = { title, sub, life: 2.4 }; }
+
+  // ---------- Historia: personajes, radio y diálogos ----------
+  const WHO = {
+    gaia:  { n: 'GAIA', img: 'gaia-head.png', c: '#8cc8ff' },
+    apolo: { n: 'APOLO', img: 'apolo-head.png', c: '#ff4d5e' },
+    nyx:   { n: 'NYX', img: 'nyx-head.png', c: '#c9a7ff' },
+    alien: { n: 'ALIEN APOLO', img: 'alien-apolo-head.png', c: '#4ade80' },
+    pup:   { n: 'CACHORRO', emo: '🐶', c: '#ffcf6b' },
+    base:  { n: 'ACADEMIA', emo: '📡', c: '#ffcf6b' },
+    narr:  { n: '…', emo: '☣️', c: '#4ade80' },
+  };
+  const SECTOR_RADIO = [
+    [['gaia', '¡Guau! Mi primera misión. ¡Ladri-Cañón listo!'],
+     ['apolo', '¿Una cachorrita en MI nebulosa? Mis drones se encargarán de ti.'],
+     ['gaia', '¡Qué calor! Apolo, ya casi llego a tu agujero negro.']],
+    [['nyx', 'Bienvenida a mi reino, pequeña. Aquí la noche nunca termina.'],
+     ['gaia', 'Esos rayos avisan con una línea antes de disparar. ¡Ojos abiertos!'],
+     ['nyx', 'Mis sombras te encontrarán, Gaia…']],
+    [['gaia', '¡Puaj! ¿Qué es esta baba? ¡Y encima se divide!'],
+     ['alien', 'Sssomos uno… ven con nosotrosss, Gaia.'],
+     ['gaia', 'Apolo sigue ahí dentro. ¡Tengo que liberarlo!']],
+  ];
+  const INTRO = [
+    ['gaia', '¡Hola! Soy Gaia, perrita astronauta de la Academia Outs of Space. Hoy es mi primera misión.'],
+    ['base', 'Gaia, alguien está robando el polvo estelar que da luz a las estrellas. Y nuestros cachorros exploradores han desaparecido.'],
+    ['apolo', 'Ese alguien soy yo, Apolo. Con todo ese polvo mi agujero negro se tragará la galaxia. ¡Intenta detenerme, cachorra!'],
+    ['gaia', '¡Recogeré el polvo, rescataré a los cachorros y te detendré! ¡Guau!'],
+    ['base', 'Desliza el dedo para moverte: el Ladri-Cañón dispara solo. Recoge las cápsulas 🐶 SOS y los cachorros te ayudarán a disparar.'],
+  ];
+  const EPILOGUE = () => [
+    ['apolo', '¿Qué… qué pasó? Esa cosa verde me controlaba. Gaia… me salvaste.'],
+    ['nyx', 'Hmpf. Peleas bien, cachorra. Quizás la noche y el día puedan compartir el cielo.'],
+    ['gaia', `¡El polvo vuelve a las estrellas${G.pups ? ` y rescaté a ${G.pups} cachorro${G.pups > 1 ? 's' : ''}` : ''}! ¡Misión cumplida! ¡Guau!`],
+    ['narr', 'Pero en un rincón oscuro del espacio, una gotita verde abrió los ojos…'],
+  ];
+  function setFace(pre, who) {
+    const w = WHO[who], img = $(pre + 'Img'), emo = $(pre + 'Emo');
+    img.style.display = w.img ? '' : 'none'; emo.style.display = w.img ? 'none' : '';
+    if (w.img) img.src = 'assets/' + w.img; else emo.textContent = w.emo;
+    $(pre + 'Name').textContent = w.n;
+    return w;
+  }
+  // Mensaje corto que NO detiene el juego
+  function radio(who, text, dur = 4) {
+    const w = setFace('radio', who);
+    $('radio').style.setProperty('--rc', w.c);
+    $('radioText').textContent = text;
+    $('radio').classList.remove('on'); void $('radio').offsetWidth; $('radio').classList.add('on');
+    clearTimeout(radio.h); radio.h = setTimeout(() => $('radio').classList.remove('on'), dur * 1000);
+    beep(900, 0.06, 'square', 0.03); beep(1200, 0.06, 'square', 0.03);
+  }
+  const sectorRadio = () => { const m = (SECTOR_RADIO[G.level] || [])[G.sector]; if (m) radio(m[0], m[1]); };
+  // Escena de diálogo que SÍ detiene el juego
+  let dlg = null;
+  function story(lines, done) {
+    dlg = { lines, i: 0, done };
+    state = 'cutscene'; showOnly('dialog'); showLine();
+  }
+  function showLine() {
+    const [who, text] = dlg.lines[dlg.i], w = setFace('dlg', who);
+    $('dialog').style.setProperty('--rc', w.c);
+    $('dlgText').textContent = text;
+    $('dlgNext').textContent = dlg.i === dlg.lines.length - 1 ? '¡Vamos! ▶' : 'Seguir ▶';
+    beep(700, 0.05, 'triangle', 0.04);
+  }
+  function nextLine(skip) {
+    if (!dlg) return;
+    if (!skip && ++dlg.i < dlg.lines.length) return showLine();
+    const done = dlg.done; dlg = null;
+    if (G) { state = 'play'; showOnly(null); last = performance.now(); } else showMenu();
+    if (done) done();
+  }
   const difficulty = () => G.phase === 'boss' ? 1.8 + G.level * 0.5 : 1 + G.level * 0.9 + G.sector * 0.55 + G.st / 70;
-  const hostile = e => e.type === 'meteor' || e.type === 'junk' || e.type === 'mine' || e.type === 'blob';
+  const hostile = e => e.type === 'meteor' || e.type === 'junk' || e.type === 'mine' || e.type === 'blob' || e.type === 'drone';
   const mult = () => 1 + Math.floor(G.combo / 10);
 
   // --- Generación ---
@@ -631,7 +739,20 @@
     G.beams.push({ v: vertical, pos, warn, on: 0.45, w: col === 'acid' ? 24 : 30, col });
     beep(col === 'pulsar' ? 1400 : 300, 0.2, 'sine', 0.03, 400);
   }
+  // Nave enemiga: se queda arriba disparando y al final se lanza en picada
+  function spawnDrone(x = rand(40, W - 40)) {
+    G.ents.push({ type: 'drone', r: 17, hp: 3 + G.level, x, y: -30, ty: rand(120, 250), t: 0, shotT: rand(1, 1.8),
+      dir: Math.random() < 0.5 ? -1 : 1, vx: 0, vy: 0 });
+  }
+  const countType = t => G.ents.reduce((n, e) => n + (e.type === t), 0);
   function spawn() {
+    if (G.phase === 'sector' && G.t > 6) {
+      if (Math.random() < 0.02 && !countType('pup')) { // cápsula de rescate
+        G.ents.push({ type: 'pup', r: 16, x: rand(40, W - 40), y: -30, vx: rand(-12, 12), vy: 75 });
+        return;
+      }
+      if (Math.random() < 0.035 + G.level * 0.015 && countType('drone') < 2 + G.level) { spawnDrone(); return; }
+    }
     const d = difficulty(), r = Math.random();
     if (G.level === 2) { // Nivel 3: baba, esporas y cristales tóxicos
       const sporeP = 0.04 + G.sector * 0.03 + (G.phase === 'boss' ? 0.03 : 0);
@@ -677,6 +798,7 @@
       return;
     }
     G.lives--; G.combo = 0; G.inv = 1.5; G.shake = 14;
+    if (G.lives === 1 && !G.warned) { G.warned = true; radio('gaia', '¡Me queda una sola vida! Necesito un corazón ❤️'); }
     burst(G.p.x, G.p.y, '#ff4d5e', 26, 240);
     noise(0.4, 0.6, 900); beep(150, 0.35, 'sawtooth', 0.22, -100); beep(520, 0.12, 'square', 0.08, -300);
     duckMusic();
@@ -717,8 +839,17 @@
       const c = G.ents[G.ents.length - 1]; c.vx = sgn * rand(80, 130); c.vy = rand(70, 110);
     }
   }
+  function destroyDrone(e) {
+    G.drones++; addCombo(); chargeHowl(8);
+    const pts = 80 * mult(); G.score += pts;
+    burst(e.x, e.y, ['#ff4d5e', '#a855f7', '#4ade80'][G.level], 22, 220); floatText(e.x, e.y, `+${pts}`, '#ffcf6b', 14);
+    noise(0.3, 0.4, 1000); beep(140, 0.2, 'sawtooth', 0.08, -80);
+    if (Math.random() < 0.3) G.ents.push({ type: 'item', kind: G.lives < G.maxLives && Math.random() < 0.5 ? 'bone' : 'triple', r: 16, x: e.x, y: e.y, vx: 0, vy: 80 });
+    else spawnDust(e.x, e.y, 3, 16);
+  }
   function destroyEnt(e) {
-    if (e.type === 'blob') destroyBlob(e);
+    if (e.type === 'drone') destroyDrone(e);
+    else if (e.type === 'blob') destroyBlob(e);
     else if (e.type === 'meteor') destroyMeteor(e);
     else if (e.type === 'junk') destroyJunk(e);
     else if (e.type === 'mine') destroyMine(e);
@@ -755,7 +886,7 @@
       const g = G, final = G.level === LEVELS.length - 1;
       setTimeout(() => {
         if (G !== g || (state !== 'play' && state !== 'pause')) return;
-        final ? endGame(true) : showLevelUp();
+        final ? story(EPILOGUE(), () => endGame(true)) : showLevelUp();
       }, 2600);
     }
   }
@@ -771,7 +902,7 @@
   function nextSector() {
     G.score += 500; floatText(W / 2, H * 0.45, '+500 sector superado', '#8cc8ff', 18);
     G.sector++; G.st = 0;
-    if (G.sector < SECTORS_OF().length) { setBanner(`${G.level ? `Nivel ${G.level + 1} · ` : ''}Sector ${G.sector + 1}`, SECTORS_OF()[G.sector].name); beep(520, 0.3, 'triangle', 0.06, 300); }
+    if (G.sector < SECTORS_OF().length) { setBanner(`${G.level ? `Nivel ${G.level + 1} · ` : ''}Sector ${G.sector + 1}`, SECTORS_OF()[G.sector].name); beep(520, 0.3, 'triangle', 0.06, 300); G.evT = rand(8, 12); sectorRadio(); }
     else {
       const kind = LEVELS[G.level].boss, B = BOSSES[kind];
       $('bossImg').src = B.img; $('bossTitle').textContent = `¡${B.name.toUpperCase()}!`;
@@ -814,9 +945,10 @@
     restartMusic('area');
     setBanner(`Nivel ${level + 1} · Sector 1`, SECTORS_OF()[0].name);
     floatText(G.p.x, G.p.y - 50, '❤️ Vidas recargadas', '#4ade80', 18);
+    G.evT = rand(9, 13); G.storm = G.party = 0; sectorRadio();
     last = performance.now();
   }
-  function continueCutscene() { if (G && G.phase === 'levelup') startNextLevel(); else startBoss(); }
+  function continueCutscene() { if (dlg) nextLine(); else if (G && G.phase === 'levelup') startNextLevel(); else startBoss(); }
 
   // --- Actualización ---
   function update(dt) {
@@ -872,14 +1004,36 @@
         }
       }
     }
+    // Eventos sorpresa en mitad del sector
+    G.storm = Math.max(0, G.storm - dt); G.party = Math.max(0, G.party - dt);
+    if (G.phase === 'sector') {
+      G.evT -= dt;
+      if (G.evT <= 0 && SECTORS_OF()[G.sector].len - G.st > 9) {
+        const ev = ['storm', 'party', 'squad'][Math.floor(Math.random() * 3)];
+        if (ev === 'storm') { G.storm = 7; setBanner('⚠️ ¡Lluvia intensa!', 'Aguanta 7 segundos'); noise(0.6, 0.3, 500); }
+        else if (ev === 'party') { G.party = 5; setBanner('✨ ¡Fiesta de polvo estelar!', 'Recoge todo lo que puedas'); beep(880, 0.3, 'triangle', 0.08, 600); }
+        else { const n = 3 + G.level; for (let k = 0; k < n; k++) spawnDrone((k + 0.5) * W / n); setBanner('🚨 ¡Escuadrón enemigo!', 'Derríbalos antes de que se lancen'); beep(200, 0.4, 'sawtooth', 0.08, 200); }
+        G.evT = rand(14, 18);
+      }
+    }
     if (G.phase === 'sector' || G.phase === 'boss') {
       G.spawn -= dt;
       if (G.spawn <= 0) {
-        spawn();
-        const base = G.phase === 'boss' ? 0.75 - (G.boss.stage - 1) * 0.12 + (G.level ? 0.1 : 0) : Math.max(0.14, 0.45 / difficulty());
-        G.spawn = base * rand(0.6, 1.4);
+        if (G.party > 0) { spawnDust(rand(20, W - 20), -10, 1); G.spawn = 0.07; }
+        else {
+          spawn();
+          const base = G.phase === 'boss' ? 0.75 - (G.boss.stage - 1) * 0.12 + (G.level ? 0.1 : 0) : Math.max(0.14, 0.45 / difficulty());
+          G.spawn = base * rand(0.6, 1.4) * (G.storm > 0 ? 0.45 : 1);
+        }
       }
     }
+    // Cachorros rescatados: giran alrededor de Gaia y disparan
+    G.helpers.forEach((h, i) => {
+      const a = G.t * 2.2 + i * Math.PI;
+      h.x = p.x + Math.cos(a) * 48; h.y = p.y + 8 + Math.sin(a) * 22;
+      h.fire -= dt;
+      if (h.fire <= 0 && G.phase !== 'won') { h.fire = 0.85; G.shots.push({ x: h.x, y: h.y - 10, vx: 0, vy: -560, r: 6 }); }
+    });
 
     // Ladri-Cañón: dispara solo
     if (G.phase !== 'won') {
@@ -938,11 +1092,24 @@
     const magnetR = 50 + save.up.magnet * 25 + (G.power.magnet > 0 ? 170 : 0);
     for (let i = G.ents.length - 1; i >= 0; i--) {
       const e = G.ents[i];
-      if ((e.type === 'dust' || e.type === 'item') && Math.hypot(e.x - p.x, e.y - p.y) < magnetR) {
+      if ((e.type === 'dust' || e.type === 'item' || e.type === 'pup') && Math.hypot(e.x - p.x, e.y - p.y) < magnetR) {
         const a = Math.atan2(p.y - e.y, p.x - e.x);
         e.x += Math.cos(a) * 440 * dt; e.y += Math.sin(a) * 440 * dt;
       } else {
         if (e.type === 'blob') e.x += Math.sin(G.t * 3 + e.ph) * 50 * dt;
+        if (e.type === 'drone') {
+          e.t += dt;
+          if (e.t < 7) {
+            e.y += (e.ty - e.y) * Math.min(1, dt * 2); e.x += e.dir * 90 * dt;
+            if (e.x < 30) e.dir = 1; else if (e.x > W - 30) e.dir = -1;
+            e.shotT -= dt;
+            if (e.shotT <= 0 && e.y > 60) {
+              const a = Math.atan2(p.y - e.y, p.x - e.x), v = 230 + G.level * 25;
+              G.enemyShots.push({ x: e.x, y: e.y + 14, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 6, col: ['#ff4d5e', '#c084fc', '#4ade80'][G.level] });
+              e.shotT = 2.2 - G.level * 0.3; beep(320, 0.08, 'square', 0.03, -150);
+            }
+          } else e.vy += 520 * dt; // se lanza en picada
+        }
         if (e.type === 'mine') { // las minas de sombra persiguen a Gaia
           e.vx += Math.sign(p.x - e.x) * 140 * dt; e.vx = Math.max(-110, Math.min(110, e.vx));
         }
@@ -960,7 +1127,14 @@
           continue;
         }
         G.ents.splice(i, 1);
-        if (e.type === 'dust') {
+        if (e.type === 'pup') {
+          G.pups++; addCombo(); chargeHowl(15);
+          const pts = 150 * mult(); G.score += pts;
+          burst(e.x, e.y, '#ffcf6b', 20, 180); floatText(e.x, e.y, `¡Rescatado! +${pts}`, '#ffcf6b', 16);
+          beep(660, 0.12, 'triangle', 0.1, 300); beep(990, 0.2, 'triangle', 0.08, 300);
+          if (G.helpers.length < 2) { G.helpers.push({ x: e.x, y: e.y, fire: 0.5 }); radio('pup', G.helpers.length === 1 ? '¡Gracias, Gaia! ¡Te ayudo a disparar! ¡Guau!' : '¡Otro más al equipo! ¡Guau, guau!'); }
+          else radio('pup', '¡Gracias! Vuelvo a la Academia. ¡Suerte, Gaia!');
+        } else if (e.type === 'dust') {
           addCombo(); chargeHowl(2); G.dust++; G.score += 10 * mult();
           burst(e.x, e.y, '#ffcf6b', 5, 90);
           beep(600 + Math.min(G.combo, 60) * 15, 0.05, 'sine', 0.05);
@@ -1359,10 +1533,35 @@
     }
   }
 
+  function drawDrone(e, t) {
+    const c = ['#ff4d5e', '#c084fc', '#4ade80'][G.level], body = ['#1a1a22', '#150d2b', '#0d1a10'][G.level];
+    ctx.save(); ctx.translate(e.x, e.y);
+    if (e.t >= 7) ctx.translate(rand(-2, 2), 0);
+    ctx.fillStyle = e.flash > 0 ? '#fff' : body; ctx.strokeStyle = c; ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
+    ctx.shadowColor = c; ctx.shadowBlur = 10;
+    ctx.beginPath(); ctx.moveTo(-24, -10); ctx.lineTo(-8, -14); ctx.lineTo(8, -14); ctx.lineTo(24, -10); ctx.lineTo(12, 6); ctx.lineTo(0, 20); ctx.lineTo(-12, 6); ctx.closePath();
+    ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0;
+    ctx.fillStyle = c; ctx.globalAlpha = 0.6 + Math.sin(t * 12) * 0.4;
+    ctx.beginPath(); ctx.arc(0, -2, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  function drawPup(x, y, r, t, sos) {
+    ctx.save(); ctx.translate(x, y + (sos ? Math.sin(t * 3) * 3 : 0));
+    ctx.fillStyle = '#8cc8ff30'; ctx.strokeStyle = sos ? '#ffcf6b' : '#cfe6ff'; ctx.lineWidth = 2;
+    ctx.shadowColor = '#ffcf6b'; ctx.shadowBlur = sos ? 14 : 0;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0;
+    ctx.font = `${Math.round(r * 1.15)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🐶', 0, 1);
+    if (sos && Math.floor(t * 3) % 2) { ctx.fillStyle = '#ffcf6b'; ctx.font = '900 11px Raleway'; ctx.fillText('SOS', 0, -r - 9); }
+    ctx.restore();
+  }
+
   function drawEnt(e, t) {
     if (e.type === 'meteor') return e.kind === 'rock' ? drawMeteor(e) : drawCrystal(e);
     if (e.type === 'mine') return drawMine(e, t);
     if (e.type === 'blob') return drawBlob(e, t);
+    if (e.type === 'drone') return drawDrone(e, t);
+    if (e.type === 'pup') return drawPup(e.x, e.y, e.r, t, true);
     ctx.save(); ctx.translate(e.x, e.y);
     if (e.type === 'dust') {
       ctx.rotate(t * 3 + e.x);
@@ -1532,7 +1731,7 @@
           ctx.beginPath(); ctx.arc(0, 0, s.r + 3, Math.PI * 0.2, Math.PI * 1.8); ctx.arc(4, 0, s.r - 1, Math.PI * 1.75, Math.PI * 0.25, true); ctx.fill();
           ctx.restore();
         } else {
-          const c = s.acid ? '#4ade80' : '#ff4d5e';
+          const c = s.col || (s.acid ? '#4ade80' : '#ff4d5e');
           ctx.fillStyle = c; ctx.shadowColor = c; ctx.shadowBlur = 12;
           ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
         }
@@ -1543,7 +1742,10 @@
         ctx.fillRect(q.x - 2, q.y - 2, 4, 4);
       }
       ctx.globalAlpha = 1;
-      if (state === 'play' || state === 'pause' || state === 'cutscene') drawGaia(G.p, t);
+      if (state === 'play' || state === 'pause' || state === 'cutscene') {
+        for (const h of G.helpers) if (h.x) drawPup(h.x, h.y, 12, t, false);
+        drawGaia(G.p, t);
+      }
       drawSplats();
       ctx.textAlign = 'center';
       for (const tx of G.texts) {
@@ -1630,12 +1832,12 @@
   }
 
   function showOnly(id) {
-    ['menu', 'over', 'shop', 'pause', 'fame', 'bossIntro', 'levelUp'].forEach(o => $(o).classList.toggle('show', o === id));
+    ['menu', 'over', 'shop', 'pause', 'fame', 'bossIntro', 'levelUp', 'dialog'].forEach(o => $(o).classList.toggle('show', o === id));
     const inGame = state === 'play' || state === 'pause';
     $('hud').style.display = inGame ? 'flex' : 'none';
     $('superBtn').style.display = inGame ? 'block' : 'none';
     $('pauseBtn').style.display = state === 'play' ? 'block' : 'none';
-    if (!inGame) $('bossBar').style.display = 'none';
+    if (!inGame) { $('bossBar').style.display = 'none'; $('radio').classList.remove('on'); }
   }
 
   let dailyBonus = 0;
@@ -1683,6 +1885,8 @@
     restartMusic('area');
     newGame(level); state = 'play'; showOnly(null); last = performance.now();
     beep(330, 0.2, 'triangle', 0.06, 330);
+    if (level === 0 && !save.seenIntro) { save.seenIntro = true; persist(); story(INTRO, sectorRadio); }
+    else sectorRadio();
   }
 
   // ---------- Final y Salón de la Fama ----------
@@ -1700,7 +1904,7 @@
     const earned = G.dust + Math.floor(score / 150);
     save.dust += earned; save.games++;
 
-    const prog = { dust: G.dust, combo: G.maxCombo, meteors: G.meteors, near: G.near, score, howls: G.howls,
+    const prog = { dust: G.dust, combo: G.maxCombo, meteors: G.meteors, near: G.near, score, howls: G.howls, pups: G.pups, drones: G.drones,
       sector: G.level > 0 ? 4 + G.level : G.phase === 'sector' ? G.sector + 1 : 4 };
     let bonus = 0;
     const shown = save.missions.map(m => {
@@ -1714,8 +1918,8 @@
     persist();
 
     $('oTitle').innerHTML = won ? '<span class="win">¡Gaia liberó a Apolo! 🏆</span>' : 'Gaia fue alcanzada';
-    $('oSub').textContent = won ? '¡Pasaste los 3 niveles! El simbionte fue destruido… ¿o no?'
-      : `${G.beaten.length ? `🏆 Venciste a ${G.beaten.join(' y ')} · ` : ''}${Math.floor(G.t)}s de viaje · ${G.meteors} obstáculos rotos · ${G.near} roces`;
+    $('oSub').textContent = won ? `¡Pasaste los 3 niveles! 🐶 ${G.pups} cachorros rescatados · ${G.drones} naves derribadas`
+      : `${G.beaten.length ? `🏆 Venciste a ${G.beaten.join(' y ')} · ` : ''}${Math.floor(G.t)}s de viaje · ${G.meteors} obstáculos rotos · ${G.drones} naves derribadas · 🐶 ${G.pups} rescatados`;
     $('oScore').textContent = score;
     $('oSector').textContent = reached;
     $('oDust').textContent = '+' + (earned + bonus);
@@ -1864,6 +2068,9 @@
   $('againBtn').onclick = start;
   $('shopPlay').onclick = start;
   $('fightBtn').onclick = startBoss;
+  $('dlgNext').onclick = () => nextLine(false);
+  $('dlgSkip').onclick = () => nextLine(true);
+  $('storyBtn').onclick = () => { G = null; story(INTRO, null); };
   $('lvlGo').onclick = startNextLevel;
   $('lvl2Btn').onclick = () => start(1);
   $('lvl3Btn').onclick = () => start(2);
