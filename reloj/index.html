@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#05060f">
+  <title>Estudio de Esferas · Wallpapers animados para Apple Watch</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #05060f;
+      --panel: #11131f;
+      --panel-2: #1a1d2c;
+      --line: #2a2e42;
+      --text: #f2f3f8;
+      --muted: #9aa0b8;
+      --accent: #66ffcc;
+      --accent-2: #7b6cff;
+      --danger: #ff6b81;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Montserrat', system-ui, sans-serif;
+      background: radial-gradient(circle at 20% 0%, #1b1640 0%, var(--bg) 55%);
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    header { padding: calc(16px + env(safe-area-inset-top)) 16px 8px; max-width: 980px; margin: auto; }
+    header h1 { margin: 0; font-size: 1.4em; }
+    header h1 span { color: var(--accent); }
+    header p { margin: 4px 0 0; color: var(--muted); font-size: .85em; }
+    header a { color: var(--muted); font-size: .8em; }
+    main {
+      max-width: 980px; margin: auto; padding: 0 16px 80px;
+      display: grid; gap: 14px; grid-template-columns: 1fr;
+    }
+    @media (min-width: 820px) {
+      main { grid-template-columns: 380px 1fr; align-items: start; }
+      .preview-col { position: sticky; top: 16px; }
+    }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+    .card h2 { margin: 0 0 10px; font-size: 1em; display: flex; align-items: center; gap: 8px; }
+    .step {
+      display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+      background: var(--accent); color: #05060f; font-size: .75em; font-weight: 800;
+    }
+    .muted { color: var(--muted); font-size: .8em; }
+    button, .btn {
+      font: inherit; font-weight: 700; font-size: .85em; color: var(--text);
+      background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px;
+      padding: 10px 12px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    button:disabled { opacity: .45; cursor: default; }
+    button.accent { background: var(--accent); color: #05060f; border-color: var(--accent); }
+    button.accent-2 { background: var(--accent-2); border-color: var(--accent-2); }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .row > * { flex: 1; }
+    .grid-fx { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .grid-fx button { flex-direction: column; padding: 10px 6px; font-size: .75em; font-weight: 600; }
+    .grid-fx button .ico { font-size: 1.5em; }
+    .grid-fx button.on, .chips button.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; color: var(--accent); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chips button { padding: 6px 10px; font-size: .75em; border-radius: 999px; font-weight: 500; }
+    .pal-chip { display: inline-flex; gap: 2px; }
+    .pal-chip i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    label.ctl { display: block; margin: 10px 0 0; font-size: .8em; color: var(--muted); }
+    label.ctl b { color: var(--text); font-weight: 600; float: right; }
+    input[type=range] { width: 100%; accent-color: var(--accent); }
+    select {
+      width: 100%; font: inherit; font-size: .85em; color: var(--text); background: var(--panel-2);
+      border: 1px solid var(--line); border-radius: 12px; padding: 10px;
+    }
+    .colors { display: flex; gap: 8px; margin-top: 8px; }
+    .colors input { width: 100%; height: 36px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); padding: 2px; }
+    .switch { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; font-size: .85em; }
+    .switch input { width: 20px; height: 20px; accent-color: var(--accent); }
+
+    /* Watch preview */
+    .watch-stage { display: grid; place-items: center; padding: 18px 0 8px; }
+    .watch {
+      position: relative; padding: 14px; border-radius: 30%/25%;
+      background: linear-gradient(145deg, #3a3d48, #121318 60%, #2a2c33);
+      box-shadow: 0 20px 50px #0009, inset 0 0 0 2px #4a4d58, inset 0 0 12px #000;
+    }
+    .watch::after { /* digital crown */
+      content: ""; position: absolute; right: -9px; top: 24%; width: 10px; height: 46px;
+      border-radius: 4px; background: linear-gradient(90deg, #555a66, #2a2c33);
+    }
+    .screen { position: relative; overflow: hidden; border-radius: 22%/18%; background: #000; line-height: 0; }
+    #canvas { display: block; width: 100%; height: 100%; }
+    .clock {
+      position: absolute; top: 9%; right: 10%; text-align: right; line-height: 1; pointer-events: none;
+      font-family: -apple-system, 'SF Pro Rounded', system-ui, sans-serif; color: #fff;
+      text-shadow: 0 1px 6px #0008;
+    }
+    .clock .t { font-size: 2.3em; font-weight: 700; letter-spacing: -1px; }
+    .clock .d { font-size: .75em; font-weight: 600; opacity: .9; margin-top: 4px; text-transform: uppercase; }
+    .progress { height: 6px; border-radius: 3px; background: var(--panel-2); overflow: hidden; margin-top: 10px; }
+    .progress div { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+    #status { min-height: 1.2em; margin-top: 6px; text-align: center; }
+    details { margin-top: 4px; }
+    details summary { cursor: pointer; font-weight: 700; font-size: .9em; }
+    details ol { padding-left: 18px; font-size: .85em; line-height: 1.5; color: #d7dae6; }
+    .thumb { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+    .thumb img { width: 44px; height: 54px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>⌚ Estudio de <span>Esferas</span></h1>
+    <p>Crea wallpapers animados para tu Apple Watch: elige un efecto, ajusta colores y movimiento, y descarga el video en bucle.</p>
+    <a href="../">← Volver a Nacolon's World</a>
+  </header>
+
+  <main>
+    <div class="preview-col">
+      <section class="card">
+        <div class="watch-stage">
+          <div class="watch" id="watch">
+            <div class="screen" id="screen">
+              <canvas id="canvas"></canvas>
+              <div class="clock" id="clock"><div class="t" id="clock-t">10:09</div><div class="d" id="clock-d"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button id="play-btn">⏸ Pausa</button>
+          <button id="random-btn">🎲 Sorpréndeme</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button class="accent" id="video-btn">🎬 Descargar video</button>
+          <button id="png-btn">🖼 Imagen fija</button>
+        </div>
+        <div class="progress"><div id="bar"></div></div>
+        <div id="status" class="muted"></div>
+      </section>
+    </div>
+
+    <div>
+      <section class="card">
+        <h2><span class="step">1</span> Tu reloj</h2>
+        <select id="model">
+          <option value="374x446">Series 10/11 · 42 mm (374×446)</option>
+          <option value="416x496" selected>Series 10/11 · 46 mm (416×496)</option>
+          <option value="352x430">Series 7/8/9 · 41 mm (352×430)</option>
+          <option value="396x484">Series 7/8/9 · 45 mm (396×484)</option>
+          <option value="410x502">Ultra / Ultra 2 / Ultra 3 · 49 mm (410×502)</option>
+          <option value="324x394">SE / Series 4–6 · 40 mm (324×394)</option>
+          <option value="368x448">SE / Series 4–6 · 44 mm (368×448)</option>
+        </select>
+        <div class="switch"><span>Mostrar hora en la vista previa <span class="muted">(no se exporta)</span></span><input type="checkbox" id="show-clock" checked></div>
+      </section>
+
+      <section class="card" style="margin-top:14px">
+        <h2><span class="step">2</span> Efecto de movimiento</h2>
+        <div class="grid-fx" id="fx-grid"></div>
+      </section>
+
+      <section class="card" style="margin-top:14px">
+        <h2><span class="step">3</span> Colores</h2>
+        <div class="chips" id="pal-chips"></div>
+        <div class="colors" id="custom-colors">
+          <input type="color" id="c1" value="#66ffcc" title="Color 1">
+          <input type="color" id="c2" value="#7b6cff" title="Color 2">
+          <input type="color" id="c3" value="#ff6bd6" title="Color 3">
+          <input type="color" id="cbg" value="#04050c" title="Fondo">
+        </div>
+        <p class="muted" style="margin:6px 0 0">Los 3 primeros son los colores del efecto; el último es el fondo.</p>
+      </section>
+
+      <section class="card" style="margin-top:14px">
+        <h2><span class="step">4</span> Movimiento</h2>
+        <label class="ctl">Duración del ciclo (velocidad) <b id="loop-v"></b>
+          <input type="range" id="loop" min="2" max="10" step="0.5" value="3"></label>
+        <label class="ctl">Cantidad / densidad <b id="dens-v"></b>
+          <input type="range" id="dens" min="0" max="1" step="0.05" value="0.5"></label>
+        <label class="ctl">Intensidad del brillo <b id="glow-v"></b>
+          <input type="range" id="glow" min="0" max="1" step="0.05" value="0.6"></label>
+        <label class="ctl">Variación (semilla) <b id="seed-v"></b>
+          <input type="range" id="seed" min="1" max="99" step="1" value="7"></label>
+        <p class="muted" style="margin:8px 0 0">Todos los efectos están hechos para repetirse sin cortes: el final del ciclo empalma con el inicio.</p>
+      </section>
+
+      <section class="card" style="margin-top:14px">
+        <h2><span class="step">5</span> Tu foto (opcional)</h2>
+        <p class="muted" style="margin:0 0 8px">Usa una foto tuya de fondo: se moverá suavemente y el efecto se dibuja encima.</p>
+        <input type="file" id="photo" accept="image/*" hidden>
+        <div class="row">
+          <label for="photo" class="btn" style="margin:0">📁 Elegir foto</label>
+          <button id="photo-clear" style="display:none">Quitar foto</button>
+        </div>
+        <div class="thumb" id="thumb" style="display:none"><img id="thumb-img" alt=""><span class="muted">Foto cargada</span></div>
+        <label class="ctl">Oscurecer foto <b id="dim-v"></b>
+          <input type="range" id="dim" min="0" max="0.8" step="0.05" value="0.3"></label>
+      </section>
+
+      <section class="card" style="margin-top:14px">
+        <h2><span class="step">6</span> Ponerlo en tu Apple Watch</h2>
+        <details open>
+          <summary>Como wallpaper animado (Live Photo)</summary>
+          <ol>
+            <li>Toca <b>🎬 Descargar video</b>. Deja el ciclo en <b>3 segundos</b> (lo que dura un Live Photo).</li>
+            <li>En el iPhone, guarda el video en <b>Fotos</b> (desde el menú de compartir → “Guardar video”).</li>
+            <li>Conviértelo a <b>Live Photo</b> con una app gratuita de la App Store (busca “video to live photo”, p. ej. intoLive).</li>
+            <li>Abre la app <b>Watch</b> en el iPhone → <b>Galería de esferas</b> → <b>Fotos</b>, y elige ese Live Photo.</li>
+            <li>Si tu versión de watchOS lo permite, la foto se anima al levantar la muñeca o tocar la pantalla. Si no, se queda como imagen fija.</li>
+          </ol>
+        </details>
+        <details>
+          <summary>Como imagen fija</summary>
+          <ol>
+            <li>Pausa la animación en el momento que más te guste y toca <b>🖼 Imagen fija</b>.</li>
+            <li>Guárdala en Fotos, y en la app <b>Watch</b> → <b>Galería de esferas</b> → <b>Fotos</b> o <b>Retratos</b>, selecciónala.</li>
+          </ol>
+        </details>
+        <p class="muted" style="margin:8px 0 0">Nota: Apple no permite instalar esferas animadas personalizadas directamente; el camino del Live Photo en la esfera Fotos es la forma de tener movimiento.</p>
+      </section>
+    </div>
+  </main>
+
+<script>
+(() => {
+  'use strict';
+  const TAU = Math.PI * 2;
+  const $ = (id) => document.getElementById(id);
+  const canvas = $('canvas');
+  const ctx = canvas.getContext('2d');
+
+  // ---------- Estado ----------
+  const S = {
+    W: 416, H: 496,
+    fx: 'aurora',
+    pal: 'neon',
+    colors: ['#66ffcc', '#7b6cff', '#ff6bd6'],
+    bg: '#04050c',
+    loop: 3, dens: 0.5, glow: 0.6, seed: 7, dim: 0.3,
+    photo: null,
+    playing: true,
+    frozenP: 0,
+  };
+
+  const PALETTES = {
+    neon:     { name: 'Neón',      c: ['#66ffcc', '#7b6cff', '#ff6bd6'], bg: '#04050c' },
+    oceano:   { name: 'Océano',    c: ['#00c6ff', '#0072ff', '#7ef9ff'], bg: '#010a18' },
+    atardecer:{ name: 'Atardecer', c: ['#ff7e5f', '#feb47b', '#ff3d77'], bg: '#160612' },
+    bosque:   { name: 'Gaia',      c: ['#56ab2f', '#a8e063', '#2ecc71'], bg: '#030d06' },
+    odin:     { name: 'Odín',      c: ['#f5c542', '#4a90e2', '#c9d6ff'], bg: '#060814' },
+    lava:     { name: 'Lava',      c: ['#ff4e00', '#ec9f05', '#ff0040'], bg: '#0d0200' },
+    hielo:    { name: 'Hielo',     c: ['#e0f7ff', '#8fd3fe', '#b39ddb'], bg: '#050a12' },
+    mono:     { name: 'Mono',      c: ['#ffffff', '#9aa0b8', '#d0d4e4'], bg: '#000000' },
+    custom:   { name: 'Personal',  c: null, bg: null },
+  };
+
+  const EFFECTS = {
+    aurora:   { name: 'Aurora',       ico: '🌌' },
+    warp:     { name: 'Hiperespacio', ico: '✨' },
+    ondas:    { name: 'Ondas',        ico: '🌊' },
+    burbujas: { name: 'Burbujas',     ico: '🫧' },
+    codigo:   { name: 'Lluvia código',ico: '💻' },
+    kalei:    { name: 'Caleidoscopio',ico: '🔮' },
+    anillos:  { name: 'Pulso',        ico: '⭕' },
+    luciernagas: { name: 'Luciérnagas', ico: '🌟' },
+    nada:     { name: 'Solo foto',    ico: '🖼' },
+  };
+
+  // ---------- Utilidades ----------
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function hexRgb(h) {
+    const n = parseInt(h.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function rgba(h, a) { const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; }
+  const mod1 = (x) => x - Math.floor(x);
+
+  // ---------- Partículas (deterministas, según semilla) ----------
+  let parts = [];
+  function build() {
+    const R = mulberry32(S.seed * 9973 + 17);
+    const d = S.dens;
+    const pick = () => Math.floor(R() * 3);
+    const n = (min, max) => Math.round(min + (max - min) * d);
+    parts = [];
+    switch (S.fx) {
+      case 'aurora':
+        for (let i = 0; i < n(3, 8); i++) parts.push({
+          fx: (R() < .5 ? 1 : -1) * (1 + Math.floor(R() * 2)), fy: (R() < .5 ? 1 : -1) * (1 + Math.floor(R() * 2)),
+          px: R() * TAU, py: R() * TAU, pr: R() * TAU, amp: .25 + R() * .2, r: .35 + R() * .25, c: i % 3,
+        });
+        break;
+      case 'warp':
+        for (let i = 0; i < n(120, 700); i++) parts.push({ a: R() * TAU, z: R(), c: pick(), w: .5 + R() });
+        break;
+      case 'ondas':
+        for (let i = 0; i < n(4, 10); i++) parts.push({
+          f1: 1 + R() * 2.5, f2: 2 + R() * 4, m1: (R() < .5 ? 1 : -1), m2: (R() < .5 ? 2 : -2),
+          ph: R() * TAU, a1: .04 + R() * .05, a2: .01 + R() * .02, c: i % 3,
+        });
+        break;
+      case 'burbujas':
+        for (let i = 0; i < n(12, 60); i++) parts.push({
+          x: R(), y: R(), r: .015 + R() * R() * .09, sp: 1 + Math.floor(R() * 2), wob: 1 + Math.floor(R() * 2),
+          ph: R() * TAU, amp: .01 + R() * .03, c: pick(),
+        });
+        break;
+      case 'codigo': {
+        const cols = n(14, 30);
+        for (let i = 0; i < cols; i++) parts.push({
+          y: R(), sp: 1 + Math.floor(R() * 3), len: 6 + Math.floor(R() * 14), seed: Math.floor(R() * 1e6), c: pick(), cols,
+        });
+        break;
+      }
+      case 'kalei':
+        for (let i = 0; i < n(6, 22); i++) parts.push({
+          r: R(), a: R(), s: .02 + R() * .07, ph: R() * TAU, sides: 3 + Math.floor(R() * 4), c: pick(), spin: R() < .5 ? 1 : -1,
+        });
+        parts.seg = 6 + 2 * Math.floor(d * 3);
+        break;
+      case 'anillos':
+        for (let i = 0; i < n(5, 16); i++) parts.push({ o: i, lob: 3 + Math.floor(R() * 5), ph: R() * TAU, amp: .01 + R() * .03, c: i % 3, k: R() < .5 ? 1 : -1 });
+        break;
+      case 'luciernagas':
+        for (let i = 0; i < n(15, 90); i++) parts.push({
+          x: R(), y: R(), ax: .03 + R() * .08, ay: .03 + R() * .08, fx: 1 + Math.floor(R() * 2), fy: 1 + Math.floor(R() * 2),
+          px: R() * TAU, py: R() * TAU, pb: R() * TAU, fb: 1 + Math.floor(R() * 3), s: 1 + R() * 2.5, c: pick(),
+        });
+        break;
+    }
+  }
+
+  // ---------- Fondo ----------
+  function drawBg(p) {
+    const { W, H } = S;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = S.bg;
+    ctx.fillRect(0, 0, W, H);
+    if (S.photo) {
+      const img = S.photo;
+      const a = TAU * p;
+      const z = 1.12 + .06 * Math.sin(a);
+      const sc = Math.max(W / img.width, H / img.height) * z;
+      const w = img.width * sc, h = img.height * sc;
+      const x = (W - w) / 2 + W * .03 * Math.sin(a);
+      const y = (H - h) / 2 + H * .03 * Math.cos(a);
+      ctx.drawImage(img, x, y, w, h);
+      if (S.dim > 0) { ctx.fillStyle = `rgba(0,0,0,${S.dim})`; ctx.fillRect(0, 0, W, H); }
+    } else {
+      // leve viñeta de color para dar profundidad
+      const g = ctx.createRadialGradient(W / 2, H * .45, 0, W / 2, H * .45, Math.max(W, H) * .8);
+      g.addColorStop(0, rgba(S.colors[1], .10));
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  // ---------- Efectos ----------
+  const FX = {
+    aurora(p) {
+      const { W, H } = S, a = TAU * p, m = Math.min(W, H);
+      ctx.globalCompositeOperation = 'lighter';
+      for (const b of parts) {
+        const x = W * (.5 + b.amp * Math.sin(a * b.fx + b.px));
+        const y = H * (.5 + b.amp * Math.cos(a * b.fy + b.py));
+        const r = m * (b.r + .12 * Math.sin(a + b.pr)) * (1.1 + S.dens * .3);
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, rgba(S.colors[b.c], .25 + .45 * S.glow));
+        g.addColorStop(1, rgba(S.colors[b.c], 0));
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+      }
+    },
+    warp(p) {
+      const { W, H } = S, cx = W / 2, cy = H / 2, R = Math.hypot(W, H) / 2 * 1.08;
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      for (const s of parts) {
+        const z = mod1(s.z + p);
+        const d = R * Math.pow(z, 2.4), d0 = R * Math.pow(Math.max(0, z - .03 - .05 * S.glow), 2.4);
+        const ca = Math.cos(s.a), sa = Math.sin(s.a);
+        ctx.strokeStyle = rgba(S.colors[s.c], Math.min(1, z * 2.5));
+        ctx.lineWidth = (.4 + z * 2.6) * s.w;
+        ctx.beginPath();
+        ctx.moveTo(cx + ca * d0, cy + sa * d0);
+        ctx.lineTo(cx + ca * d, cy + sa * d);
+        ctx.stroke();
+      }
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, W * .35);
+      g.addColorStop(0, rgba(S.colors[1], .35 * S.glow)); g.addColorStop(1, rgba(S.colors[1], 0));
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    },
+    ondas(p) {
+      const { W, H } = S, a = TAU * p, L = parts.length;
+      ctx.globalCompositeOperation = 'source-over';
+      parts.forEach((w, i) => {
+        const base = H * (.22 + .7 * i / L);
+        ctx.beginPath();
+        ctx.moveTo(0, H);
+        for (let x = 0; x <= W; x += 4) {
+          const u = x / W;
+          const y = base + H * w.a1 * Math.sin(u * TAU * w.f1 / 2 + a * w.m1 + w.ph)
+                         + H * w.a2 * Math.sin(u * TAU * w.f2 / 2 + a * w.m2);
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(W, H); ctx.closePath();
+        const g = ctx.createLinearGradient(0, base - H * .1, 0, H);
+        g.addColorStop(0, rgba(S.colors[w.c], .35 + .35 * S.glow));
+        g.addColorStop(1, rgba(S.colors[w.c], .02));
+        ctx.fillStyle = g; ctx.fill();
+        ctx.strokeStyle = rgba(S.colors[w.c], .5 + .5 * S.glow); ctx.lineWidth = 1.5; ctx.stroke();
+      });
+    },
+    burbujas(p) {
+      const { W, H } = S, m = Math.min(W, H);
+      ctx.globalCompositeOperation = 'lighter';
+      for (const b of parts) {
+        const r = b.r * m * 1.6;
+        const y = -r + mod1(b.y - p * b.sp) * (H + 2 * r);
+        const x = b.x * W + Math.sin(TAU * p * b.wob + b.ph) * b.amp * W;
+        const g = ctx.createRadialGradient(x - r * .35, y - r * .35, r * .05, x, y, r);
+        g.addColorStop(0, rgba('#ffffff', .25 + .35 * S.glow));
+        g.addColorStop(.6, rgba(S.colors[b.c], .08 + .12 * S.glow));
+        g.addColorStop(1, rgba(S.colors[b.c], .45 + .3 * S.glow));
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+      }
+    },
+    codigo(p) {
+      const { W, H } = S;
+      const cols = parts.length ? parts[0].cols : 20;
+      const fs = W / cols;
+      const rows = Math.ceil(H / fs) + 1;
+      const glyphs = 'アイウエオカキクケコサシスセソ01ΣΔΩ<>{}#$%ナニヌネノ';
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.font = `700 ${fs * .9}px monospace`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      const tick = Math.floor(p * 24); // 24 cambios de símbolo por ciclo → sigue en bucle
+      parts.forEach((c, ci) => {
+        const span = rows + c.len;
+        const head = Math.floor(mod1(c.y + p * c.sp) * span);
+        for (let k = 0; k < c.len; k++) {
+          const row = head - k;
+          if (row < 0 || row >= rows) continue;
+          const h = (c.seed + row * 31 + ((k === 0 ? tick : Math.floor(tick / 3)) * 7)) % glyphs.length;
+          const al = 1 - k / c.len;
+          ctx.fillStyle = k === 0 ? rgba('#ffffff', .6 + .4 * S.glow) : rgba(S.colors[c.c], al * (.5 + .5 * S.glow));
+          ctx.fillText(glyphs[h], ci * fs + fs / 2, row * fs);
+        }
+      });
+    },
+    kalei(p) {
+      const { W, H } = S, cx = W / 2, cy = H / 2, R = Math.hypot(W, H) / 2;
+      const seg = parts.seg || 8, wedge = TAU / seg;
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(TAU * p * 2 / seg); // gira exactamente un par de cuñas por ciclo → bucle perfecto
+      for (let s = 0; s < seg; s++) {
+        ctx.save();
+        ctx.rotate(s * wedge);
+        if (s % 2) { ctx.scale(1, -1); ctx.rotate(-wedge); }
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, 0, wedge); ctx.closePath(); ctx.clip();
+        for (const o of parts) {
+          const rr = mod1(o.r + p) * R;
+          const ang = wedge * (.15 + .7 * o.a) + .15 * Math.sin(TAU * p + o.ph);
+          const x = Math.cos(ang) * rr, y = Math.sin(ang) * rr;
+          const size = o.s * R * (.4 + rr / R);
+          ctx.save();
+          ctx.translate(x, y); ctx.rotate(TAU * p * o.spin + o.ph);
+          ctx.beginPath();
+          for (let k = 0; k <= o.sides; k++) {
+            const t = k / o.sides * TAU;
+            k ? ctx.lineTo(Math.cos(t) * size, Math.sin(t) * size) : ctx.moveTo(size, 0);
+          }
+          const fade = Math.sin(Math.PI * mod1(o.r + p));
+          ctx.fillStyle = rgba(S.colors[o.c], (.25 + .4 * S.glow) * fade);
+          ctx.strokeStyle = rgba(S.colors[(o.c + 1) % 3], .8 * fade);
+          ctx.lineWidth = 1.2;
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+    },
+    anillos(p) {
+      const { W, H } = S, cx = W / 2, cy = H / 2, Rm = Math.hypot(W, H) / 2, N = parts.length;
+      ctx.globalCompositeOperation = 'lighter';
+      for (const r of parts) {
+        const f = mod1(r.o / N + p);
+        const rad = f * Rm;
+        ctx.beginPath();
+        for (let k = 0; k <= 96; k++) {
+          const t = k / 96 * TAU;
+          const rr = rad + Rm * r.amp * f * Math.sin(t * r.lob + TAU * p * r.k + r.ph);
+          const x = cx + Math.cos(t) * rr, y = cy + Math.sin(t) * rr;
+          k ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        }
+        const al = Math.sin(Math.PI * f);
+        ctx.strokeStyle = rgba(S.colors[r.c], al * (.5 + .5 * S.glow));
+        ctx.lineWidth = 1.5 + 5 * f;
+        ctx.shadowColor = S.colors[r.c]; ctx.shadowBlur = 18 * S.glow;
+        ctx.stroke();
+      }
+      ctx.shadowBlur = 0;
+      const pulse = .5 + .5 * Math.cos(TAU * p);
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, W * (.15 + .1 * pulse));
+      g.addColorStop(0, rgba(S.colors[0], .6 * S.glow + .2)); g.addColorStop(1, rgba(S.colors[0], 0));
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    },
+    luciernagas(p) {
+      const { W, H } = S, a = TAU * p;
+      ctx.globalCompositeOperation = 'lighter';
+      for (const f of parts) {
+        const x = W * (f.x + f.ax * Math.sin(a * f.fx + f.px));
+        const y = H * (f.y + f.ay * Math.cos(a * f.fy + f.py));
+        const blink = .25 + .75 * Math.pow(.5 + .5 * Math.sin(a * f.fb + f.pb), 2);
+        const r = f.s * (6 + 14 * S.glow);
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, rgba('#ffffff', blink));
+        g.addColorStop(.2, rgba(S.colors[f.c], blink * .9));
+        g.addColorStop(1, rgba(S.colors[f.c], 0));
+        ctx.fillStyle = g;
+        ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+    },
+    nada() {},
+  };
+
+  function render(p) {
+    drawBg(p);
+    (FX[S.fx] || FX.nada)(p);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  // ---------- Bucle de animación ----------
+  let t0 = performance.now();
+  let recording = null;
+  function frame(now) {
+    let p;
+    if (S.playing || recording) {
+      p = mod1((now - t0) / 1000 / S.loop);
+      S.frozenP = p;
+    } else p = S.frozenP;
+    render(p);
+    if (recording) {
+      const el = (now - recording.start) / 1000;
+      $('bar').style.width = Math.min(100, el / recording.dur * 100) + '%';
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- Tamaño ----------
+  function setSize() {
+    const [w, h] = $('model').value.split('x').map(Number);
+    S.W = w; S.H = h;
+    canvas.width = w; canvas.height = h;
+    const maxW = Math.min(260, window.innerWidth - 90);
+    const scale = maxW / w;
+    const screen = $('screen');
+    screen.style.width = w * scale + 'px';
+    screen.style.height = h * scale + 'px';
+    $('clock').style.fontSize = (w * scale / 12) + 'px';
+    build();
+  }
+
+  // ---------- Reloj de vista previa ----------
+  function tickClock() {
+    const d = new Date();
+    $('clock-t').textContent = d.toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit', hour12: false });
+    $('clock-d').textContent = d.toLocaleDateString('es', { weekday: 'short', day: 'numeric' });
+  }
+  setInterval(tickClock, 10000); tickClock();
+
+  // ---------- UI ----------
+  function buildFxGrid() {
+    const grid = $('fx-grid');
+    grid.innerHTML = '';
+    for (const [k, v] of Object.entries(EFFECTS)) {
+      const b = document.createElement('button');
+      b.innerHTML = `<span class="ico">${v.ico}</span>${v.name}`;
+      b.className = k === S.fx ? 'on' : '';
+      b.onclick = () => { S.fx = k; build(); buildFxGrid(); };
+      grid.appendChild(b);
+    }
+  }
+  function applyPalette(key) {
+    S.pal = key;
+    const P = PALETTES[key];
+    if (P.c) {
+      S.colors = [...P.c]; S.bg = P.bg;
+      $('c1').value = P.c[0]; $('c2').value = P.c[1]; $('c3').value = P.c[2]; $('cbg').value = P.bg;
+    }
+    buildPalChips();
+  }
+  function buildPalChips() {
+    const box = $('pal-chips');
+    box.innerHTML = '';
+    for (const [k, v] of Object.entries(PALETTES)) {
+      const b = document.createElement('button');
+      const cols = v.c || [$('c1').value, $('c2').value, $('c3').value];
+      b.innerHTML = `<span class="pal-chip">${cols.map(c => `<i style="background:${c}"></i>`).join('')}</span> ${v.name}`;
+      b.className = k === S.pal ? 'on' : '';
+      b.onclick = () => applyPalette(k);
+      box.appendChild(b);
+    }
+  }
+  ['c1', 'c2', 'c3', 'cbg'].forEach(id => $(id).addEventListener('input', () => {
+    S.colors = [$('c1').value, $('c2').value, $('c3').value];
+    S.bg = $('cbg').value;
+    S.pal = 'custom'; buildPalChips();
+  }));
+
+  function bindRange(id, key, fmt, rebuild) {
+    const el = $(id), out = $(id + '-v');
+    const upd = () => {
+      S[key] = parseFloat(el.value);
+      out.textContent = fmt(S[key]);
+      if (rebuild) build();
+    };
+    el.addEventListener('input', upd); upd();
+  }
+  bindRange('loop', 'loop', v => v.toFixed(1) + ' s');
+  bindRange('dens', 'dens', v => Math.round(v * 100) + '%', true);
+  bindRange('glow', 'glow', v => Math.round(v * 100) + '%');
+  bindRange('seed', 'seed', v => '#' + v, true);
+  bindRange('dim', 'dim', v => Math.round(v * 100) + '%');
+
+  $('model').addEventListener('change', setSize);
+  window.addEventListener('resize', setSize);
+  $('show-clock').addEventListener('change', e => { $('clock').style.display = e.target.checked ? '' : 'none'; });
+
+  $('play-btn').onclick = () => {
+    S.playing = !S.playing;
+    if (S.playing) t0 = performance.now() - S.frozenP * S.loop * 1000;
+    $('play-btn').textContent = S.playing ? '⏸ Pausa' : '▶️ Reproducir';
+  };
+
+  $('random-btn').onclick = () => {
+    const fxKeys = Object.keys(EFFECTS).filter(k => k !== 'nada' || S.photo);
+    S.fx = fxKeys[Math.floor(Math.random() * fxKeys.length)];
+    const pk = Object.keys(PALETTES).filter(k => k !== 'custom');
+    applyPalette(pk[Math.floor(Math.random() * pk.length)]);
+    const set = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('input')); };
+    set('dens', (.2 + Math.random() * .7).toFixed(2));
+    set('glow', (.3 + Math.random() * .7).toFixed(2));
+    set('seed', 1 + Math.floor(Math.random() * 99));
+    build(); buildFxGrid();
+  };
+
+  // Foto
+  $('photo').addEventListener('change', e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    img.onload = () => {
+      S.photo = img;
+      $('thumb-img').src = url; $('thumb').style.display = 'flex'; $('photo-clear').style.display = '';
+    };
+    img.src = url;
+  });
+  $('photo-clear').onclick = () => {
+    S.photo = null; $('photo').value = '';
+    $('thumb').style.display = 'none'; $('photo-clear').style.display = 'none';
+    if (S.fx === 'nada') { S.fx = 'aurora'; build(); buildFxGrid(); }
+  };
+
+  // ---------- Exportar ----------
+  const status = (t) => { $('status').textContent = t; };
+
+  async function deliver(blob, filename) {
+    const file = new File([blob], filename, { type: blob.type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: filename }); return true; }
+      catch (err) { if (err.name === 'AbortError') return false; }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    return true;
+  }
+
+  $('png-btn').onclick = () => {
+    canvas.toBlob(b => deliver(b, `esfera-${S.fx}.png`), 'image/png');
+  };
+
+  function pickMime() {
+    const opts = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    return opts.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+  }
+
+  $('video-btn').onclick = () => {
+    if (recording) return;
+    if (!canvas.captureStream || !window.MediaRecorder) {
+      status('Tu navegador no puede grabar video. Prueba con Safari (iOS 14.3+) o Chrome.');
+      return;
+    }
+    const mime = pickMime();
+    const stream = canvas.captureStream(30);
+    let rec;
+    try { rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 8e6 } : undefined); }
+    catch (e) { status('No se pudo iniciar la grabación: ' + e.message); return; }
+    const chunks = [];
+    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    rec.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      const type = rec.mimeType || mime || 'video/webm';
+      const ext = type.includes('mp4') ? 'mp4' : 'webm';
+      const blob = new Blob(chunks, { type });
+      recording = null;
+      $('video-btn').disabled = false;
+      $('bar').style.width = '100%';
+      status(ext === 'webm'
+        ? 'Video listo (.webm). En iPhone usa Safari para obtener .mp4 directamente.'
+        : 'Video listo. Guárdalo en Fotos y conviértelo a Live Photo.');
+      await deliver(blob, `esfera-${S.fx}-${S.W}x${S.H}.${ext}`);
+    };
+    // Grabamos exactamente un ciclo (o dos si es muy corto) empezando en p = 0 → bucle perfecto
+    const loops = S.loop < 3 ? 2 : 1;
+    const dur = S.loop * loops;
+    if (!S.playing) $('play-btn').click();
+    t0 = performance.now();
+    recording = { start: t0, dur };
+    $('video-btn').disabled = true;
+    status(`Grabando ${dur.toFixed(1)} s… mantén esta pestaña abierta.`);
+    rec.start(250);
+    setTimeout(() => rec.state !== 'inactive' && rec.stop(), dur * 1000 + 120);
+  };
+
+  // ---------- Inicio ----------
+  buildFxGrid();
+  buildPalChips();
+  setSize();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
