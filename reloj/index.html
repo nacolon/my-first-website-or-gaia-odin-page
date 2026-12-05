@@ -145,9 +145,9 @@
         <h2><span class="step">1</span> Tu reloj</h2>
         <select id="model">
           <option value="374x446">Series 10/11 · 42 mm (374×446)</option>
-          <option value="416x496" selected>Series 10/11 · 46 mm (416×496)</option>
+          <option value="416x496">Series 10/11 · 46 mm (416×496)</option>
           <option value="352x430">Series 7/8/9 · 41 mm (352×430)</option>
-          <option value="396x484">Series 7/8/9 · 45 mm (396×484)</option>
+          <option value="396x484" selected>Series 7/8/9 · 45 mm (396×484)</option>
           <option value="410x502">Ultra / Ultra 2 / Ultra 3 · 49 mm (410×502)</option>
           <option value="324x394">SE / Series 4–6 · 40 mm (324×394)</option>
           <option value="368x448">SE / Series 4–6 · 44 mm (368×448)</option>
@@ -636,7 +636,8 @@
   bindRange('seed', 'seed', v => '#' + v, true);
   bindRange('dim', 'dim', v => Math.round(v * 100) + '%');
 
-  $('model').addEventListener('change', setSize);
+  try { const m = localStorage.getItem('esfera-model'); if (m && $('model').querySelector(`option[value="${m}"]`)) $('model').value = m; } catch (e) {}
+  $('model').addEventListener('change', () => { try { localStorage.setItem('esfera-model', $('model').value); } catch (e) {} setSize(); });
   window.addEventListener('resize', setSize);
   $('show-clock').addEventListener('change', e => { $('clock').style.display = e.target.checked ? '' : 'none'; });
 
